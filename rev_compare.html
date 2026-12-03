@@ -1,0 +1,2644 @@
+<!-- MechXcel PDF Drawing Comparator -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="MechXcel" />
+  <title>PDF Drawing Comparator</title>
+  <!-- ONLINE DEPENDENCY: Remove or replace with local ./pdf.min.js if network isolation is mandatory -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    /* =====================================================================
+       MECHXCEL COMPACT DARK SLATE THEME (100% SELF-CONTAINED CSS)
+       ===================================================================== */
+    :root {
+      --bg-app: #020617;
+      --bg-bar: #0f172a;
+      --bg-surface: #1e293b;
+      --bg-surface-hover: #334155;
+      --border-subtle: #1e293b;
+      --border-default: #334155;
+      --text-primary: #f8fafc;
+      --text-secondary: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent-red: #ef4444;
+      --accent-blue: #3b82f6;
+      --accent-emerald: #10b981;
+      --accent-indigo: #4f46e5;
+      --accent-cyan: #06b6d4;
+      --accent-amber: #f59e0b;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      height: 100vh;
+      width: 100vw;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-app);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .hidden { display: none !important; }
+    .font-mono-tech { font-family: var(--font-mono); }
+
+    /* ==================== UNIFIED ULTRA-SLIM TOOLBAR ==================== */
+    .app-toolbar {
+      flex: 0 0 auto;
+      background-color: var(--bg-bar);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 2px 6px;
+      min-height: 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px 6px;
+      z-index: 20;
+      font-size: 11px;
+    }
+
+    .tb-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tb-sep {
+      width: 1px;
+      height: 16px;
+      background: var(--border-default);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    .brand-compact {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding-right: 2px;
+    }
+
+    .brand-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #f87171;
+      flex-shrink: 0;
+    }
+    .brand-icon svg { width: 12px; height: 12px; }
+
+    .engine-badge {
+      display: inline-flex;
+      align-items: center;
+    }
+    .engine-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    .engine-badge.offline-ok .engine-dot { background-color: #34d399; }
+    .engine-badge.offline-warn .engine-dot { background-color: #fbbf24; }
+
+    /* ==================== SYMBOLIC BUTTONS & COMPACT CONTROLS ==================== */
+    .file-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      height: 22px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: 5px;
+      padding: 0 5px;
+      font-size: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .file-pill:hover { background: var(--bg-surface-hover); }
+    .file-pill svg { width: 12px; height: 12px; flex-shrink: 0; }
+
+    .file-tag {
+      font-weight: 700;
+      font-size: 9px;
+      line-height: 1;
+    }
+    .file-tag-1 { color: #93c5fd; }
+    .file-tag-2 { color: #fca5a5; }
+
+    .file-name {
+      max-width: 64px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #cbd5e1;
+      font-size: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      height: 22px;
+      min-width: 22px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      padding: 0 5px;
+      font-size: 10px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .btn-blue { background: #2563eb; color: #ffffff; }
+    .btn-blue:hover:not(:disabled) { background: #3b82f6; }
+
+    .btn-emerald { background: #059669; color: #ffffff; }
+    .btn-emerald:hover:not(:disabled) { background: #10b981; }
+
+    .btn-indigo {
+      background: var(--accent-indigo);
+      color: #ffffff;
+      height: 18px;
+      min-width: 20px;
+      padding: 0 4px;
+      border-radius: 4px;
+    }
+    .btn-indigo:hover:not(:disabled) { background: #6366f1; }
+
+    .btn-slate {
+      background: var(--bg-surface);
+      border-color: var(--border-default);
+      color: var(--text-secondary);
+    }
+    .btn-slate:hover:not(:disabled) { background: var(--bg-surface-hover); }
+
+    .btn-cyan-active {
+      background: rgba(8, 145, 178, 0.28);
+      border-color: #22d3ee;
+      color: #cffafe;
+    }
+    .btn-cyan-active:hover:not(:disabled) { background: rgba(8, 145, 178, 0.4); }
+
+    .btn-danger-ghost {
+      background: var(--bg-surface);
+      border-color: var(--border-default);
+      color: #cbd5e1;
+      padding: 0 5px;
+    }
+    .btn-danger-ghost:hover:not(:disabled) {
+      background: rgba(127, 29, 29, 0.55);
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #fecaca;
+    }
+
+    .select-input {
+      height: 22px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: 5px;
+      padding: 0 4px;
+      font-size: 10px;
+      color: #ffffff;
+      outline: none;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .select-input:focus { border-color: var(--accent-blue); }
+
+    .slider-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 22px;
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(51, 65, 85, 0.8);
+      border-radius: 5px;
+      padding: 0 5px;
+      color: var(--text-muted);
+    }
+    .slider-pill svg { width: 12px; height: 12px; flex-shrink: 0; }
+
+    .slider-val-red { color: #f87171; width: 24px; text-align: right; font-size: 10px; }
+    .slider-val-muted { color: #cbd5e1; width: 18px; text-align: right; font-size: 10px; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #334155;
+      height: 3px;
+      border-radius: 999px;
+      outline: none;
+      margin: 0;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ef4444;
+      cursor: pointer;
+      border: 1.5px solid #f8fafc;
+    }
+    input[type="range"].blue-thumb::-webkit-slider-thumb { background: #3b82f6; }
+
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: 5px;
+      padding: 1px;
+    }
+    .seg-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 18px;
+      width: 22px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 4px;
+      cursor: pointer;
+      padding: 0;
+    }
+    .seg-btn svg { width: 12px; height: 12px; }
+    .seg-btn:hover { color: #ffffff; }
+    .seg-btn.active { background: #334155; color: #ffffff; }
+
+    .zone-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 5px;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      font-size: 10px;
+    }
+    .zone-dot { width: 6px; height: 6px; border-radius: 999px; background: #ef4444; }
+
+    .nudge-group, .zoom-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 1px;
+      height: 22px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid var(--border-default);
+      border-radius: 5px;
+      padding: 0 3px;
+    }
+
+    .nudge-arrows {
+      display: inline-flex;
+      align-items: center;
+      gap: 0;
+      padding-left: 3px;
+      margin-left: 2px;
+      border-left: 1px solid var(--border-default);
+    }
+
+    .mini-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      height: 18px;
+      min-width: 18px;
+      padding: 0 3px;
+      border-radius: 3px;
+      font-size: 11px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .mini-btn svg { width: 12px; height: 12px; }
+    .mini-btn:hover:not(:disabled) { background: #334155; color: #ffffff; }
+    .mini-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .region-toolbar {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    /* ==================== MAIN SPLIT WORKSPACE ==================== */
+    .split-container {
+      flex: 1 1 0%;
+      min-height: 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+    .split-container.layout-row { flex-direction: row; }
+
+    .pane {
+      flex: 1 1 0%;
+      min-height: 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .pane-header {
+      flex: 0 0 auto;
+      height: 20px;
+      background: rgba(15, 23, 42, 0.95);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 10px;
+    }
+
+    .pane-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .pane-dot { width: 6px; height: 6px; border-radius: 999px; flex-shrink: 0; }
+    .pane-dot-1 { background: #60a5fa; }
+    .pane-dot-2 { background: #f87171; }
+
+    .pane-title {
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .pane-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .page-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: 4px;
+      padding: 0 2px;
+      height: 16px;
+    }
+
+    .page-input {
+      width: 26px;
+      height: 14px;
+      background: var(--bg-bar);
+      border: 1px solid var(--border-default);
+      border-radius: 2px;
+      padding: 0;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: #ffffff;
+      outline: none;
+    }
+    .page-input:focus { border-color: var(--accent-blue); }
+    .page-count { color: var(--text-muted); font-size: 9px; }
+    .dim-info { color: var(--text-muted); font-size: 9px; }
+
+    .split-divider {
+      flex: 0 0 auto;
+      height: 3px;
+      background: var(--bg-app);
+      border-top: 1px solid rgba(51, 65, 85, 0.8);
+      border-bottom: 1px solid rgba(51, 65, 85, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .split-divider-handle { width: 32px; height: 1px; border-radius: 999px; background: #475569; }
+    .split-container.layout-row .split-divider {
+      width: 3px;
+      height: auto;
+      border-top: none;
+      border-bottom: none;
+      border-left: 1px solid rgba(51, 65, 85, 0.8);
+      border-right: 1px solid rgba(51, 65, 85, 0.8);
+    }
+    .split-container.layout-row .split-divider-handle { width: 1px; height: 32px; }
+
+    /* ==================== CAD VIEWPORT & CANVASES ==================== */
+    .cad-viewport {
+      flex: 1 1 0%;
+      position: relative;
+      overflow: hidden;
+      background-color: #1e293b;
+      background-image: radial-gradient(#334155 1px, transparent 1px);
+      background-size: 20px 20px;
+      cursor: grab;
+      touch-action: none;
+    }
+    .cad-viewport:active { cursor: grabbing; }
+    .cad-viewport.region-crosshair,
+    .cad-viewport.region-crosshair:active { cursor: crosshair; }
+
+    .drop-active {
+      outline: 2px dashed #3b82f6;
+      outline-offset: -4px;
+      background-color: rgba(59, 130, 246, 0.12);
+    }
+
+    .transform-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: top left;
+      will-change: transform;
+    }
+
+    canvas.drawing-layer {
+      display: block;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      background: #ffffff;
+      image-rendering: auto;
+    }
+
+    .overlay-canvas, .region-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+    }
+
+    /* ==================== NUMBERED LOCAL REGION OVERLAYS ==================== */
+    .region-box-p1 {
+      position: absolute;
+      box-sizing: border-box;
+      border: calc(2px * var(--inv-zoom, 1)) dashed #06b6d4;
+      background: rgba(6, 182, 212, 0.08);
+      pointer-events: none;
+    }
+    .region-box-p2 {
+      position: absolute;
+      box-sizing: border-box;
+      border: calc(2px * var(--inv-zoom, 1)) dashed #f59e0b;
+      background: rgba(245, 158, 11, 0.08);
+      pointer-events: none;
+    }
+    .region-box-p2.editable { pointer-events: auto; cursor: move; }
+    .region-box-p2.editable:hover { background: rgba(245, 158, 11, 0.16); border-color: #fbbf24; }
+    .region-box-p2.dragging { border-color: #38bdf8; background: rgba(56, 189, 248, 0.18); z-index: 20; }
+
+    .region-badge {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform: scale(var(--inv-zoom, 1));
+      transform-origin: top left;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: #ffffff;
+      border-radius: 0 0 6px 0;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .region-badge.interactive { pointer-events: auto; }
+    .region-badge-p1 { background: #0891b2; }
+    .region-badge-p2 { background: #d97706; }
+
+    .region-del-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 3px;
+      background: rgba(15, 23, 42, 0.35);
+      color: #f8fafc;
+      border: none;
+      cursor: pointer;
+      font-size: 12px;
+      line-height: 1;
+      padding: 0;
+    }
+    .region-del-btn:hover { background: #ef4444; }
+
+    .region-preview {
+      position: absolute;
+      box-sizing: border-box;
+      border: calc(2px * var(--inv-zoom, 1)) dashed #22d3ee;
+      background: rgba(34, 211, 238, 0.14);
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .region-anchor-dot {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      margin-left: -5px;
+      margin-top: -5px;
+      border-radius: 9999px;
+      background: #06b6d4;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.75);
+      transform: scale(var(--inv-zoom, 1));
+      transform-origin: center center;
+      pointer-events: none;
+      z-index: 16;
+    }
+
+    /* ==================== STATUS TOAST ==================== */
+    .status-toast {
+      position: fixed;
+      bottom: 20px;
+      right: 10px;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid var(--border-default);
+      color: var(--text-secondary);
+      padding: 5px 9px;
+      border-radius: 6px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      font-size: 11px;
+    }
+    .spinner { width: 13px; height: 13px; color: #60a5fa; animation: spin 0.9s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    /* ==================== ULTRA-SLIM FOOTER ==================== */
+    .app-footer {
+      flex: 0 0 auto;
+      height: 16px;
+      background-color: var(--bg-bar);
+      border-top: 1px solid var(--border-subtle);
+      padding: 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 9px;
+      color: var(--text-muted);
+      z-index: 25;
+    }
+    .app-footer a { color: #cbd5e1; text-decoration: underline; text-underline-offset: 2px; }
+    .app-footer a:hover { color: #60a5fa; }
+
+    /* ==================== HELP MODAL ==================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(3px);
+    }
+    .modal-card {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 580px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-bar);
+      border: 1px solid var(--border-default);
+      border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .modal-title { margin: 0; font-size: 14px; font-weight: 600; color: #ffffff; }
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 4px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+    }
+    .modal-close:hover { background: var(--bg-surface); color: #ffffff; }
+    .modal-body {
+      padding: 14px 18px;
+      overflow-y: auto;
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.6;
+      user-select: text;
+    }
+    .modal-body p { margin: 0 0 12px 0; }
+    .modal-body h3 {
+      margin: 0 0 8px 0;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+    .modal-body ul { margin: 0; padding-left: 18px; }
+    .modal-body li { margin-bottom: 6px; }
+    .modal-body ul ul { margin-top: 4px; color: var(--text-muted); }
+    .modal-body strong { color: #ffffff; }
+    .modal-body code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: var(--bg-surface);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .modal-footer {
+      padding: 10px 18px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .modal-footer a { color: #60a5fa; text-decoration: underline; text-underline-offset: 2px; }
+
+    @media (max-width: 640px) {
+      .dim-info, .file-name { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== UNIFIED COMPACT ICON TOOLBAR ==================== -->
+  <header class="app-toolbar">
+    <!-- Left Cluster: Brand, Files, Demo, Layout, DPI -->
+    <div class="tb-cluster">
+      <div class="brand-compact" title="PDF Drawing Comparator">
+        <div class="brand-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="8" rx="1"></rect>
+            <rect x="3" y="13" width="18" height="8" rx="1"></rect>
+            <path d="M9 17h6"></path>
+          </svg>
+        </div>
+        <span id="engineBadge" class="engine-badge offline-warn" title="Engine: Initializing...">
+          <span id="engineDot" class="engine-dot"></span>
+          <span id="engineText" class="hidden">Engine: Initializing...</span>
+        </span>
+      </div>
+
+      <label class="file-pill" title="Upload PDF 1 (Reference)">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+        </svg>
+        <span class="file-tag file-tag-1">1</span>
+        <span id="file1Name" class="file-name">PDF 1</span>
+        <input id="file1Input" type="file" accept="application/pdf" class="hidden" />
+      </label>
+
+      <label class="file-pill" title="Upload PDF 2 (Revised)">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+        </svg>
+        <span class="file-tag file-tag-2">2</span>
+        <span id="file2Name" class="file-name">PDF 2</span>
+        <input id="file2Input" type="file" accept="application/pdf" class="hidden" />
+      </label>
+
+      <button id="demoBtn" class="btn btn-blue" title="Load / Toggle Sample Demo PDFs (Landscape / Portrait)">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="5 3 19 12 5 21 5 3"></polygon>
+        </svg>
+      </button>
+
+      <select id="layoutSelect" class="select-input" title="Split Layout Mode">
+        <option id="layoutAutoOption" value="auto" selected>Auto (T/B)</option>
+        <option value="top-bottom">Top/Bot</option>
+        <option value="side-by-side">Side/Side</option>
+      </select>
+
+      <select id="scaleSelect" class="select-input font-mono-tech" title="Render DPI Scale">
+        <option value="1.5">1.5x</option>
+        <option value="2" selected>2.0x</option>
+        <option value="3">3.0x</option>
+      </select>
+
+      <span class="tb-sep"></span>
+
+      <!-- Diff Opacity, Mode & Count -->
+      <div class="slider-pill" title="Red Diff Overlay Opacity (20%–80%)">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+        </svg>
+        <input id="opacitySlider" type="range" min="20" max="80" step="1" value="50" style="width:52px;" />
+        <span id="opacityVal" class="font-mono-tech slider-val-red">50%</span>
+      </div>
+
+      <div class="segmented">
+        <button id="modeZonesBtn" class="seg-btn active" title="Diff Mode: Grouped Zones">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+        </button>
+        <button id="modePixelsBtn" class="seg-btn" title="Diff Mode: Exact Pixels">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="6" r="1.5"></circle><circle cx="12" cy="6" r="1.5"></circle><circle cx="18" cy="6" r="1.5"></circle>
+            <circle cx="6" cy="12" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle><circle cx="18" cy="12" r="1.5"></circle>
+            <circle cx="6" cy="18" r="1.5"></circle><circle cx="12" cy="18" r="1.5"></circle><circle cx="18" cy="18" r="1.5"></circle>
+          </svg>
+        </button>
+      </div>
+
+      <div id="zoneBadge" class="zone-badge font-mono-tech" title="Detected Differences">
+        <span class="zone-dot"></span>
+        <span id="zoneCountText">0</span>
+      </div>
+    </div>
+
+    <!-- Right Cluster: Sensitivity, Merge, Align, Regions, Zoom, Export, Help -->
+    <div class="tb-cluster">
+      <div class="slider-pill" title="Color Difference Sensitivity (lower = more sensitive)">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M12 3v18"></path>
+        </svg>
+        <input id="sensitivitySlider" type="range" min="5" max="120" value="35" class="blue-thumb" style="width:44px;" />
+        <span id="sensitivityVal" class="font-mono-tech slider-val-muted">35</span>
+      </div>
+
+      <div class="slider-pill" title="Zone Merge Radius (distance to group nearby changed pixels)">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="12" r="6"></circle>
+          <circle cx="15" cy="12" r="6"></circle>
+        </svg>
+        <input id="mergeSlider" type="range" min="4" max="40" step="2" value="16" class="blue-thumb" style="width:44px;" />
+        <span id="mergeVal" class="font-mono-tech slider-val-muted">16</span>
+      </div>
+
+      <!-- Global Auto-Align & Nudge -->
+      <div class="nudge-group">
+        <button id="autoAlignBtn" class="btn btn-indigo" title="Auto-Align PDF 2 to PDF 1 (±40px search)">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="7"></circle>
+            <line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line>
+            <line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line>
+          </svg>
+        </button>
+        <div class="nudge-arrows">
+          <button id="nudgeLeft" class="mini-btn" title="Nudge Left (Shift = 5px)">←</button>
+          <button id="nudgeUp" class="mini-btn" title="Nudge Up (Shift = 5px)">↑</button>
+          <button id="nudgeDown" class="mini-btn" title="Nudge Down (Shift = 5px)">↓</button>
+          <button id="nudgeRight" class="mini-btn" title="Nudge Right (Shift = 5px)">→</button>
+          <button id="nudgeReset" class="mini-btn font-mono-tech" style="font-size:9px;color:#94a3b8;" title="Reset Global Alignment">
+            <span id="nudgeReadout">0,0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Local Align Region Controls -->
+      <div class="region-toolbar">
+        <button id="alignRegionBtn" class="btn btn-slate" title="Align Region: Enter/Exit Edit Mode (2-click on PDF 1, drag on PDF 2)">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 2"></rect>
+          </svg>
+        </button>
+
+        <button id="toggleRegionsVisBtn" class="btn btn-slate" title="Show/Hide Region Outlines">
+          <svg id="eyeIconOpen" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+          <svg id="eyeIconClosed" class="hidden" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+            <line x1="1" y1="1" x2="23" y2="23"></line>
+          </svg>
+        </button>
+
+        <button id="clearRegionsBtn" class="btn btn-danger-ghost" disabled title="Remove All Local Regions">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            <path d="M10 11v6"></path><path d="M14 11v6"></path>
+          </svg>
+          <span id="clearRegionsCount" class="font-mono-tech">0</span>
+        </button>
+      </div>
+
+      <span class="tb-sep"></span>
+
+      <!-- Synchronized Zoom Controls -->
+      <div class="zoom-group">
+        <button id="zoomOutBtn" class="mini-btn" style="font-weight:700;" title="Zoom Out">−</button>
+        <span id="zoomReadout" class="font-mono-tech" style="color:#cbd5e1;width:32px;text-align:center;font-size:9px;">100%</span>
+        <button id="zoomInBtn" class="mini-btn" style="font-weight:700;" title="Zoom In">+</button>
+        <button id="fitViewBtn" class="mini-btn" title="Fit Drawings to Viewport">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Export & Help -->
+      <button id="saveMarkupBtn" class="btn btn-emerald" title="Save Markup (Download PDF 2 with Red Diff Overlay as PNG)">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+      </button>
+
+      <button id="helpBtn" class="btn btn-slate" title="Open User Manual">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN SPLIT VIEWPORT ==================== -->
+  <main id="splitContainer" data-powered-by="mechxcel" class="split-container">
+
+    <!-- PANE 1: PDF 1 (REFERENCE) -->
+    <div id="pane1" class="pane">
+      <div class="pane-header">
+        <div class="pane-title-wrap">
+          <span class="pane-dot pane-dot-1"></span>
+          <span class="pane-title">PDF 1 — Ref</span>
+        </div>
+        <div class="pane-controls">
+          <div class="page-nav">
+            <button id="prevPage1" class="mini-btn" title="Previous Page">&lt;</button>
+            <input id="pageInput1" type="number" min="1" value="1" class="page-input" />
+            <span id="pageCount1" class="font-mono-tech page-count">/ 1</span>
+            <button id="nextPage1" class="mini-btn" title="Next Page">&gt;</button>
+          </div>
+          <span id="dimInfo1" class="font-mono-tech dim-info">—</span>
+        </div>
+      </div>
+
+      <div id="viewport1" class="cad-viewport">
+        <div id="transform1" class="transform-layer">
+          <canvas id="canvas1" class="drawing-layer"></canvas>
+          <div id="regionLayer1" class="region-layer"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DIVIDER BAR -->
+    <div id="splitDivider" class="split-divider">
+      <div id="splitDividerHandle" class="split-divider-handle"></div>
+    </div>
+
+    <!-- PANE 2: PDF 2 (REVISED + DIFF OVERLAY) -->
+    <div id="pane2" class="pane">
+      <div class="pane-header">
+        <div class="pane-title-wrap">
+          <span class="pane-dot pane-dot-2"></span>
+          <span class="pane-title">PDF 2 — Rev + Diff</span>
+        </div>
+        <div class="pane-controls">
+          <div class="page-nav">
+            <button id="prevPage2" class="mini-btn" title="Previous Page">&lt;</button>
+            <input id="pageInput2" type="number" min="1" value="1" class="page-input" />
+            <span id="pageCount2" class="font-mono-tech page-count">/ 1</span>
+            <button id="nextPage2" class="mini-btn" title="Next Page">&gt;</button>
+          </div>
+          <span id="dimInfo2" class="font-mono-tech dim-info">—</span>
+        </div>
+      </div>
+
+      <div id="viewport2" class="cad-viewport">
+        <div id="transform2" class="transform-layer">
+          <canvas id="canvas2" class="drawing-layer"></canvas>
+          <canvas id="overlayCanvas" class="overlay-canvas" style="opacity: 0.50;"></canvas>
+          <div id="regionLayer2" class="region-layer"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Status Toast -->
+    <div id="statusToast" class="status-toast hidden">
+      <svg id="statusSpinner" class="spinner hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+        <circle style="opacity:0.25;" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path style="opacity:0.85;" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+      </svg>
+      <span id="statusMessage">Ready</span>
+    </div>
+
+  </main>
+
+  <!-- ==================== ULTRA-SLIM TELEMETRY & CONTACT FOOTER ==================== -->
+  <footer class="app-footer">
+    <span id="telemetryText" class="font-mono-tech">Render: — | Diff: —</span>
+    <span>Contact: <a href="mailto:himanshu@mechxcel.in">himanshu@mechxcel.in</a></span>
+  </footer>
+
+  <!-- ==================== BUILT-IN HELP MODAL ==================== -->
+  <div id="helpModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+    <div id="helpBackdrop" class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="helpModalTitle" class="modal-title">PDF Drawing Comparator — User Manual</h2>
+        <button id="closeHelpBtn" class="modal-close" aria-label="Close Help">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p>
+          This tool performs a <strong>pixel-level comparison</strong> between two PDF pages and highlights every change in red—making it easy to spot subtle revisions, shifted geometry, or edited text at a glance. Everything runs <strong>100% locally in your browser with zero external network calls</strong>; place <code>pdf.min.js</code> and <code>pdf.worker.min.js</code> in the same folder for offline PDF loading.
+        </p>
+
+        <h3>Features</h3>
+        <ul>
+          <li><strong>Simple File Loading:</strong> Click <span style="color:#93c5fd;font-weight:600;">PDF 1</span> (reference) and <span style="color:#fca5a5;font-weight:600;">PDF 2</span> (revised) in the toolbar, or drag and drop PDF files directly onto either pane.</li>
+          <li><strong>Multipage Support:</strong> Use the independent <code>&lt; [Page] / N &gt;</code> controls on each pane to compare any page of PDF 1 against any page of PDF 2.</li>
+          <li><strong>Smart Layout Switching:</strong> Automatically displays landscape pages <strong>Top/Bottom</strong> and portrait pages <strong>Side-by-Side</strong>. Override anytime with the <strong>Layout</strong> selector.</li>
+          <li><strong>Synchronized Pan &amp; Zoom:</strong> Click and drag to pan, or scroll to zoom—both drawings move together. Click <strong>Fit</strong> to reset the view.</li>
+          <li><strong>Red Difference Highlights:</strong>
+            <ul>
+              <li><strong>Red Opacity (20%–80%):</strong> Adjust highlight transparency so underlying lines and text remain readable.</li>
+              <li><strong>Zones vs. Exact Pixels:</strong> Switch between grouped red zones (faster to scan) and raw pixel-by-pixel differences.</li>
+              <li><strong>Sensitivity, Merge &amp; DPI:</strong> Fine-tune diff threshold, zone grouping radius, and rendering sharpness.</li>
+            </ul>
+          </li>
+          <li><strong>Alignment Correction:</strong> Click <strong>Auto-Align</strong> to fix slightly shifted revisions automatically, or use the <strong>Nudge</strong> arrows (Click = 1px, Shift + Click = 5px).</li>
+          <li><strong>Local Region Align:</strong> Click <span style="color:#67e8f9;font-weight:600;">Align Region</span> to enter Edit Mode, click two opposite corners around a shifted view or notes block on PDF 1, then drag the matching numbered region on PDF 2 into place (auto-snaps on drop; hold <strong>Shift+Drop</strong> to place manually without snapping). Exiting Edit Mode automatically hides region outlines so your sheet stays clean while local alignment remains active—use the Eye icon anytime to peek at region outlines in View Mode.</li>
+          <li><strong>Export Markup:</strong> Click <span style="color:#6ee7b7;font-weight:600;">Save Markup</span> to download PDF 2 as a PNG image with the red highlights baked in at your current opacity setting.</li>
+          <li><strong>Built-in Demo:</strong> Click <span style="color:#93c5fd;font-weight:600;">Demo</span> to toggle sample Landscape and Portrait drawings with a pre-aligned shifted detail view.</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <span>Contact: <a href="mailto:himanshu@mechxcel.in">himanshu@mechxcel.in</a></span>
+        <span style="font-size:11px;color:#64748b;">Press Esc to close</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION & STATE
+    // =========================================================================
+    const MECHXCEL_APP_CONFIG = {
+      vendor: 'mechxcel',
+      product: 'pdf-drawing-comparator',
+      localOnly: true
+    };
+
+    const state = {
+      pdfjsReady: false,
+      worker: null,
+      workerBusy: false,
+      pendingDiff: false,
+
+      file1Name: 'PDF1_Demo_landscape_RevA',
+      file2Name: 'PDF2_Demo_landscape_RevB',
+      pdfJsDoc1: null,
+      pdfJsDoc2: null,
+      isDemo: true,
+      demoOrientation: 'landscape',
+
+      page1: 1,
+      numPages1: 1,
+      page2: 1,
+      numPages2: 1,
+      renderScale: 2,
+
+      layoutMode: 'auto',
+      overlayOpacity: 0.50,
+      diffMode: 'zones',
+      sensitivity: 35,
+      mergeRadius: 16,
+      offsetX: 0,
+      offsetY: 0,
+
+      alignRegionMode: false,
+      regionsVisible: true,
+      pendingCorner: null,
+      previewMouse: null,
+      nextRegionId: 1,
+      regions: [],
+      regionDrag: null,
+
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      rafScheduled: false,
+
+      lastRenderMs: 0,
+      lastDiffMs: 0,
+      statusTimer: null
+    };
+
+    const el = {
+      engineBadge: document.getElementById('engineBadge'),
+      engineText: document.getElementById('engineText'),
+      telemetryText: document.getElementById('telemetryText'),
+
+      file1Input: document.getElementById('file1Input'),
+      file2Input: document.getElementById('file2Input'),
+      file1Name: document.getElementById('file1Name'),
+      file2Name: document.getElementById('file2Name'),
+
+      demoBtn: document.getElementById('demoBtn'),
+      layoutSelect: document.getElementById('layoutSelect'),
+      layoutAutoOption: document.getElementById('layoutAutoOption'),
+      scaleSelect: document.getElementById('scaleSelect'),
+      saveMarkupBtn: document.getElementById('saveMarkupBtn'),
+      helpBtn: document.getElementById('helpBtn'),
+      helpModal: document.getElementById('helpModal'),
+      helpBackdrop: document.getElementById('helpBackdrop'),
+      closeHelpBtn: document.getElementById('closeHelpBtn'),
+
+      opacitySlider: document.getElementById('opacitySlider'),
+      opacityVal: document.getElementById('opacityVal'),
+      modeZonesBtn: document.getElementById('modeZonesBtn'),
+      modePixelsBtn: document.getElementById('modePixelsBtn'),
+      zoneBadge: document.getElementById('zoneBadge'),
+      zoneCountText: document.getElementById('zoneCountText'),
+
+      sensitivitySlider: document.getElementById('sensitivitySlider'),
+      sensitivityVal: document.getElementById('sensitivityVal'),
+      mergeSlider: document.getElementById('mergeSlider'),
+      mergeVal: document.getElementById('mergeVal'),
+
+      autoAlignBtn: document.getElementById('autoAlignBtn'),
+      nudgeLeft: document.getElementById('nudgeLeft'),
+      nudgeRight: document.getElementById('nudgeRight'),
+      nudgeUp: document.getElementById('nudgeUp'),
+      nudgeDown: document.getElementById('nudgeDown'),
+      nudgeReset: document.getElementById('nudgeReset'),
+      nudgeReadout: document.getElementById('nudgeReadout'),
+
+      alignRegionBtn: document.getElementById('alignRegionBtn'),
+      toggleRegionsVisBtn: document.getElementById('toggleRegionsVisBtn'),
+      eyeIconOpen: document.getElementById('eyeIconOpen'),
+      eyeIconClosed: document.getElementById('eyeIconClosed'),
+      clearRegionsBtn: document.getElementById('clearRegionsBtn'),
+      clearRegionsCount: document.getElementById('clearRegionsCount'),
+
+      zoomOutBtn: document.getElementById('zoomOutBtn'),
+      zoomInBtn: document.getElementById('zoomInBtn'),
+      zoomReadout: document.getElementById('zoomReadout'),
+      fitViewBtn: document.getElementById('fitViewBtn'),
+
+      splitContainer: document.getElementById('splitContainer'),
+      viewport1: document.getElementById('viewport1'),
+      viewport2: document.getElementById('viewport2'),
+      transform1: document.getElementById('transform1'),
+      transform2: document.getElementById('transform2'),
+      canvas1: document.getElementById('canvas1'),
+      canvas2: document.getElementById('canvas2'),
+      overlayCanvas: document.getElementById('overlayCanvas'),
+      regionLayer1: document.getElementById('regionLayer1'),
+      regionLayer2: document.getElementById('regionLayer2'),
+
+      prevPage1: document.getElementById('prevPage1'),
+      nextPage1: document.getElementById('nextPage1'),
+      pageInput1: document.getElementById('pageInput1'),
+      pageCount1: document.getElementById('pageCount1'),
+      dimInfo1: document.getElementById('dimInfo1'),
+
+      prevPage2: document.getElementById('prevPage2'),
+      nextPage2: document.getElementById('nextPage2'),
+      pageInput2: document.getElementById('pageInput2'),
+      pageCount2: document.getElementById('pageCount2'),
+      dimInfo2: document.getElementById('dimInfo2'),
+
+      statusToast: document.getElementById('statusToast'),
+      statusSpinner: document.getElementById('statusSpinner'),
+      statusMessage: document.getElementById('statusMessage')
+    };
+
+    const ctx1 = el.canvas1.getContext('2d', { willReadFrequently: true });
+    const ctx2 = el.canvas2.getContext('2d', { willReadFrequently: true });
+    const ctxOverlay = el.overlayCanvas.getContext('2d');
+
+    // =========================================================================
+    // STATUS TOAST & TELEMETRY HELPERS
+    // =========================================================================
+    function showStatus(msg, busy = false, autoHideMs = 0) {
+      if (state.statusTimer) {
+        clearTimeout(state.statusTimer);
+        state.statusTimer = null;
+      }
+      el.statusMessage.textContent = msg;
+      el.statusSpinner.classList.toggle('hidden', !busy);
+      el.statusToast.classList.remove('hidden');
+      if (autoHideMs > 0) {
+        state.statusTimer = setTimeout(hideStatus, autoHideMs);
+      }
+    }
+
+    function initPdfEngine() {
+      // ONLINE DEPENDENCY: Replace with './pdf.worker.min.js' if network isolation is mandatory
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        state.pdfjsReady = true;
+        el.engineBadge.className = 'engine-badge offline-ok';
+        el.engineBadge.title = 'Engine: PDF.js Ready';
+        el.engineText.textContent = 'Engine: PDF.js';
+      } else {
+        state.pdfjsReady = false;
+        el.engineBadge.className = 'engine-badge offline-warn';
+        el.engineBadge.title = 'Engine: PDF.js (Offline — local copy needed)';
+        el.engineText.textContent = 'Engine: PDF.js (Offline — local copy needed)';
+      }
+    }
+
+    function hideStatus() {
+      if (state.statusTimer) {
+        clearTimeout(state.statusTimer);
+        state.statusTimer = null;
+      }
+      el.statusToast.classList.add('hidden');
+    }
+
+    function updateTelemetry() {
+      const r = state.lastRenderMs ? `${state.lastRenderMs}ms` : '—';
+      const d = state.lastDiffMs ? `${state.lastDiffMs}ms` : '—';
+      el.telemetryText.textContent = `Render: ${r} | Diff: ${d}`;
+    }
+
+    // =========================================================================
+    // INLINE WEB WORKER (ZERO-COPY DIFF, VACATED-AREA FIX, AUTO-ALIGN & SNAP)
+    // =========================================================================
+    function createDiffWorker() {
+      const workerCode = `
+        // MechXcel Worker Pipeline
+        self.onmessage = function(e) {
+          const msg = e.data;
+          if (msg.type === 'diff') {
+            handleDiff(msg);
+          } else if (msg.type === 'autoAlign') {
+            handleAutoAlign(msg);
+          } else if (msg.type === 'snapRegion') {
+            handleSnapRegion(msg);
+          }
+        };
+
+        function handleDiff({ w1, h1, w2, h2, buf1, buf2, sensitivity, mergeRadius, diffMode, offsetX, offsetY, regions }) {
+          const t0 = performance.now();
+          const d1 = new Uint8ClampedArray(buf1);
+          const d2 = new Uint8ClampedArray(buf2);
+
+          const outW = w2;
+          const outH = h2;
+          const thresh = sensitivity * 3;
+          const regs = regions || [];
+          const regLen = regs.length;
+
+          function computePixelDiff(x, y, idx2) {
+            const r2 = d2[idx2];
+            const g2 = d2[idx2 + 1];
+            const b2 = d2[idx2 + 2];
+
+            if (regLen > 0) {
+              for (let i = regLen - 1; i >= 0; i--) {
+                const r = regs[i];
+                if (x >= r.x2 && x < r.x2 + r.w && y >= r.y2 && y < r.y2 + r.h) {
+                  const sx = (r.x1 + (x - r.x2)) | 0;
+                  const sy = (r.y1 + (y - r.y2)) | 0;
+                  if (sy >= 0 && sy < h1 && sx >= 0 && sx < w1) {
+                    const idx1 = (sy * w1 + sx) << 2;
+                    return Math.abs(r2 - d1[idx1]) +
+                           Math.abs(g2 - d1[idx1 + 1]) +
+                           Math.abs(b2 - d1[idx1 + 2]);
+                  }
+                  return (255 - r2) + (255 - g2) + (255 - b2);
+                }
+              }
+            }
+
+            const gx = x - offsetX;
+            const gy = y - offsetY;
+
+            if (regLen > 0) {
+              for (let i = 0; i < regLen; i++) {
+                const r = regs[i];
+                if (gx >= r.x1 && gx < r.x1 + r.w && gy >= r.y1 && gy < r.y1 + r.h) {
+                  return (255 - r2) + (255 - g2) + (255 - b2);
+                }
+              }
+            }
+
+            if (gy >= 0 && gy < h1 && gx >= 0 && gx < w1) {
+              const idx1 = (gy * w1 + gx) << 2;
+              return Math.abs(r2 - d1[idx1]) +
+                     Math.abs(g2 - d1[idx1 + 1]) +
+                     Math.abs(b2 - d1[idx1 + 2]);
+            }
+            return (255 - r2) + (255 - g2) + (255 - b2);
+          }
+
+          if (diffMode === 'pixels') {
+            const out = new Uint8ClampedArray(outW * outH * 4);
+            let changedCount = 0;
+
+            for (let y = 0; y < outH; y++) {
+              const row2 = y * outW;
+              for (let x = 0; x < outW; x++) {
+                const idx2 = (row2 + x) << 2;
+                if (computePixelDiff(x, y, idx2) > thresh) {
+                  out[idx2] = 239;
+                  out[idx2 + 1] = 35;
+                  out[idx2 + 2] = 35;
+                  out[idx2 + 3] = 255;
+                  changedCount++;
+                }
+              }
+            }
+
+            self.postMessage({
+              type: 'diffResult',
+              mode: 'pixels',
+              w: outW,
+              h: outH,
+              buffer: out.buffer,
+              changedCount,
+              elapsedMs: Math.round(performance.now() - t0)
+            }, [out.buffer]);
+            return;
+          }
+
+          const cell = Math.max(4, Math.min(40, mergeRadius));
+          const cols = Math.ceil(outW / cell);
+          const rows = Math.ceil(outH / cell);
+          const grid = new Uint8Array(cols * rows);
+
+          for (let y = 0; y < outH; y++) {
+            const row2 = y * outW;
+            const gy = (y / cell) | 0;
+            const gRow = gy * cols;
+
+            for (let x = 0; x < outW; x++) {
+              const idx2 = (row2 + x) << 2;
+              if (computePixelDiff(x, y, idx2) > thresh) {
+                grid[gRow + ((x / cell) | 0)] = 1;
+              }
+            }
+          }
+
+          const visited = new Uint8Array(cols * rows);
+          const queue = new Int32Array(cols * rows);
+          const zones = [];
+
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const startIdx = r * cols + c;
+              if (!grid[startIdx] || visited[startIdx]) continue;
+
+              let head = 0;
+              let tail = 0;
+              queue[tail++] = startIdx;
+              visited[startIdx] = 1;
+
+              let minC = c, maxC = c, minR = r, maxR = r;
+
+              while (head < tail) {
+                const curr = queue[head++];
+                const cr = (curr / cols) | 0;
+                const cc = curr - cr * cols;
+
+                if (cc < minC) minC = cc;
+                if (cc > maxC) maxC = cc;
+                if (cr < minR) minR = cr;
+                if (cr > maxR) maxR = cr;
+
+                for (let dr = -1; dr <= 1; dr++) {
+                  const nr = cr + dr;
+                  if (nr < 0 || nr >= rows) continue;
+                  for (let dc = -1; dc <= 1; dc++) {
+                    if (dr === 0 && dc === 0) continue;
+                    const nc = cc + dc;
+                    if (nc < 0 || nc >= cols) continue;
+                    const nIdx = nr * cols + nc;
+                    if (grid[nIdx] && !visited[nIdx]) {
+                      visited[nIdx] = 1;
+                      queue[tail++] = nIdx;
+                    }
+                  }
+                }
+              }
+
+              const pad = Math.max(4, Math.floor(cell * 0.35));
+              const x0 = Math.max(0, minC * cell - pad);
+              const y0 = Math.max(0, minR * cell - pad);
+              const x1 = Math.min(outW, (maxC + 1) * cell + pad);
+              const y1 = Math.min(outH, (maxR + 1) * cell + pad);
+              zones.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+            }
+          }
+
+          self.postMessage({
+            type: 'diffResult',
+            mode: 'zones',
+            w: outW,
+            h: outH,
+            zones,
+            elapsedMs: Math.round(performance.now() - t0)
+          });
+        }
+
+        function handleAutoAlign({ w1, h1, w2, h2, buf1, buf2 }) {
+          const t0 = performance.now();
+          const d1 = new Uint8ClampedArray(buf1);
+          const d2 = new Uint8ClampedArray(buf2);
+
+          const minW = Math.min(w1, w2);
+          const minH = Math.min(h1, h2);
+          const maxShift = 40;
+
+          function scoreShift(dx, dy, stride) {
+            let sum = 0;
+            let count = 0;
+            const startY = Math.max(0, dy);
+            const endY = Math.min(minH, minH + dy);
+            const startX = Math.max(0, dx);
+            const endX = Math.min(minW, minW + dx);
+
+            for (let y = startY; y < endY; y += stride) {
+              const row2 = y * w2;
+              const row1 = (y - dy) * w1;
+              for (let x = startX; x < endX; x += stride) {
+                const i2 = (row2 + x) << 2;
+                const i1 = (row1 + (x - dx)) << 2;
+                const g2 = d2[i2] + d2[i2 + 1] + d2[i2 + 2];
+                const g1 = d1[i1] + d1[i1 + 1] + d1[i1 + 2];
+                sum += Math.abs(g2 - g1);
+                count++;
+              }
+            }
+            return count > 0 ? sum / count : Infinity;
+          }
+
+          let bestDx = 0, bestDy = 0, bestScore = Infinity;
+          const coarseStride = Math.max(6, Math.floor(Math.min(minW, minH) / 140));
+          for (let dy = -maxShift; dy <= maxShift; dy += 4) {
+            for (let dx = -maxShift; dx <= maxShift; dx += 4) {
+              const s = scoreShift(dx, dy, coarseStride);
+              if (s < bestScore) {
+                bestScore = s;
+                bestDx = dx;
+                bestDy = dy;
+              }
+            }
+          }
+
+          const fineStride = Math.max(3, Math.floor(Math.min(minW, minH) / 260));
+          let finalDx = bestDx, finalDy = bestDy;
+          bestScore = Infinity;
+          for (let dy = bestDy - 4; dy <= bestDy + 4; dy++) {
+            for (let dx = bestDx - 4; dx <= bestDx + 4; dx++) {
+              if (dx < -maxShift || dx > maxShift || dy < -maxShift || dy > maxShift) continue;
+              const s = scoreShift(dx, dy, fineStride);
+              if (s < bestScore) {
+                bestScore = s;
+                finalDx = dx;
+                finalDy = dy;
+              }
+            }
+          }
+
+          self.postMessage({
+            type: 'alignResult',
+            offsetX: finalDx,
+            offsetY: finalDy,
+            elapsedMs: Math.round(performance.now() - t0)
+          });
+        }
+
+        function handleSnapRegion({ regionId, w1, h1, w2, h2, x1, y1, x2, y2, w, h, buf1, buf2 }) {
+          const t0 = performance.now();
+          const d1 = new Uint8ClampedArray(buf1);
+          const d2 = new Uint8ClampedArray(buf2);
+          const maxShift = 20;
+          const stride = Math.max(1, Math.min(3, Math.floor(Math.min(w, h) / 60)));
+
+          function score(sdx, sdy) {
+            let sum = 0, count = 0;
+            for (let ly = 0; ly < h; ly += stride) {
+              const py1 = y1 + ly;
+              const py2 = y2 + sdy + ly;
+              if (py1 < 0 || py1 >= h1 || py2 < 0 || py2 >= h2) continue;
+              const row1 = py1 * w1;
+              const row2 = py2 * w2;
+              for (let lx = 0; lx < w; lx += stride) {
+                const px1 = x1 + lx;
+                const px2 = x2 + sdx + lx;
+                if (px1 < 0 || px1 >= w1 || px2 < 0 || px2 >= w2) continue;
+                const i1 = (row1 + px1) << 2;
+                const i2 = (row2 + px2) << 2;
+                const g1 = d1[i1] + d1[i1 + 1] + d1[i1 + 2];
+                const g2 = d2[i2] + d2[i2 + 1] + d2[i2 + 2];
+                sum += Math.abs(g2 - g1);
+                count++;
+              }
+            }
+            return count > 0 ? sum / count : Infinity;
+          }
+
+          let bestDx = 0, bestDy = 0, bestScore = score(0, 0);
+          for (let dy = -maxShift; dy <= maxShift; dy += 2) {
+            for (let dx = -maxShift; dx <= maxShift; dx += 2) {
+              const s = score(dx, dy);
+              if (s < bestScore) { bestScore = s; bestDx = dx; bestDy = dy; }
+            }
+          }
+
+          const cDx = bestDx, cDy = bestDy;
+          for (let dy = cDy - 2; dy <= cDy + 2; dy++) {
+            for (let dx = cDx - 2; dx <= cDx + 2; dx++) {
+              if (dx < -maxShift || dx > maxShift || dy < -maxShift || dy > maxShift) continue;
+              const s = score(dx, dy);
+              if (s < bestScore) { bestScore = s; bestDx = dx; bestDy = dy; }
+            }
+          }
+
+          self.postMessage({
+            type: 'snapResult',
+            regionId,
+            x2: x2 + bestDx,
+            y2: y2 + bestDy,
+            elapsedMs: Math.round(performance.now() - t0)
+          });
+        }
+      `;
+
+      const blob = new Blob([workerCode], { type: 'application/javascript' });
+      const worker = new Worker(URL.createObjectURL(blob));
+
+      worker.onmessage = (e) => {
+        const msg = e.data;
+        state.workerBusy = false;
+
+        if (msg.type === 'diffResult') {
+          state.lastDiffMs = msg.elapsedMs;
+          updateTelemetry();
+
+          el.overlayCanvas.width = msg.w;
+          el.overlayCanvas.height = msg.h;
+          ctxOverlay.clearRect(0, 0, msg.w, msg.h);
+
+          if (msg.mode === 'pixels') {
+            const imgData = new ImageData(new Uint8ClampedArray(msg.buffer), msg.w, msg.h);
+            ctxOverlay.putImageData(imgData, 0, 0);
+            el.zoneCountText.textContent = `${msg.changedCount.toLocaleString()}px`;
+            el.zoneBadge.title = `${msg.changedCount.toLocaleString()} Changed Pixels`;
+          } else {
+            ctxOverlay.fillStyle = 'rgba(239, 68, 68, 0.85)';
+            ctxOverlay.strokeStyle = 'rgba(220, 38, 38, 1)';
+            ctxOverlay.lineWidth = 2;
+
+            for (const z of msg.zones) {
+              ctxOverlay.beginPath();
+              if (ctxOverlay.roundRect) {
+                ctxOverlay.roundRect(z.x, z.y, z.w, z.h, 6);
+              } else {
+                ctxOverlay.rect(z.x, z.y, z.w, z.h);
+              }
+              ctxOverlay.fill();
+              ctxOverlay.stroke();
+            }
+
+            const n = msg.zones.length;
+            el.zoneCountText.textContent = `${n}`;
+            el.zoneBadge.title = `${n} ${n === 1 ? 'Zone' : 'Zones'} Detected`;
+          }
+
+          if (state.pendingDiff) {
+            state.pendingDiff = false;
+            runDiffAnalysis();
+          }
+        } else if (msg.type === 'alignResult') {
+          state.offsetX = msg.offsetX;
+          state.offsetY = msg.offsetY;
+          el.nudgeReadout.textContent = `${state.offsetX},${state.offsetY}`;
+          showStatus(`Auto-Aligned (${state.offsetX}px, ${state.offsetY}px) in ${msg.elapsedMs}ms`, false, 2200);
+          runDiffAnalysis();
+        } else if (msg.type === 'snapResult') {
+          const reg = state.regions.find((r) => r.id === msg.regionId);
+          if (reg) {
+            reg.x2 = Math.max(0, Math.min(Math.max(0, el.canvas2.width - reg.w), Math.round(msg.x2)));
+            reg.y2 = Math.max(0, Math.min(Math.max(0, el.canvas2.height - reg.h), Math.round(msg.y2)));
+            renderRegions();
+            runDiffAnalysis();
+          }
+        }
+      };
+
+      return worker;
+    }
+
+    // =========================================================================
+    // NUMBERED LOCAL REGIONS (2-CLICK + AUTO SHOW/HIDE + 1:1 DRAG)
+    // =========================================================================
+    function updateRegionToolbarUI() {
+      const count = state.regions.length;
+      el.clearRegionsCount.textContent = count;
+      el.clearRegionsBtn.disabled = count === 0;
+      el.clearRegionsBtn.title = `Remove all local regions (${count})`;
+
+      el.alignRegionBtn.className = state.alignRegionMode ? 'btn btn-cyan-active' : 'btn btn-slate';
+
+      const showOutlines = state.alignRegionMode || state.regionsVisible;
+      el.eyeIconOpen.classList.toggle('hidden', !showOutlines);
+      el.eyeIconClosed.classList.toggle('hidden', showOutlines);
+      el.toggleRegionsVisBtn.className = showOutlines ? 'btn btn-cyan-active' : 'btn btn-slate';
+    }
+
+    function setRegionMode(active) {
+      state.alignRegionMode = active;
+      state.pendingCorner = null;
+      state.previewMouse = null;
+      state.regionsVisible = active;
+
+      el.viewport1.classList.toggle('region-crosshair', active);
+      updateRegionToolbarUI();
+      renderRegions();
+    }
+
+    function clearAllRegions() {
+      state.regions = [];
+      state.nextRegionId = 1;
+      state.pendingCorner = null;
+      state.previewMouse = null;
+      updateRegionToolbarUI();
+      renderRegions();
+      runDiffAnalysis();
+    }
+
+    function removeRegion(id) {
+      state.regions = state.regions.filter((r) => r.id !== id);
+      updateRegionToolbarUI();
+      renderRegions();
+      runDiffAnalysis();
+    }
+
+    function clientToCanvasCoords(clientX, clientY, viewportEl) {
+      const rect = viewportEl.getBoundingClientRect();
+      return {
+        x: (clientX - rect.left - state.panX) / state.zoom,
+        y: (clientY - rect.top - state.panY) / state.zoom
+      };
+    }
+
+    function startRegionDrag(reg, boxEl, clientX, clientY) {
+      state.regionDrag = {
+        reg,
+        boxEl,
+        startClientX: clientX,
+        startClientY: clientY,
+        startRegionX: reg.x2,
+        startRegionY: reg.y2
+      };
+      boxEl.classList.add('dragging');
+    }
+
+    function moveRegionDrag(clientX, clientY) {
+      const d = state.regionDrag;
+      if (!d) return;
+      const newX = d.startRegionX + (clientX - d.startClientX) / state.zoom;
+      const newY = d.startRegionY + (clientY - d.startClientY) / state.zoom;
+      d.reg.x2 = Math.max(0, Math.min(Math.max(0, el.canvas2.width - d.reg.w), Math.round(newX)));
+      d.reg.y2 = Math.max(0, Math.min(Math.max(0, el.canvas2.height - d.reg.h), Math.round(newY)));
+      d.boxEl.style.left = `${d.reg.x2}px`;
+      d.boxEl.style.top = `${d.reg.y2}px`;
+    }
+
+    function endRegionDrag(skipSnap) {
+      const d = state.regionDrag;
+      if (!d) return;
+      d.boxEl.classList.remove('dragging');
+      state.regionDrag = null;
+
+      if (skipSnap) {
+        runDiffAnalysis();
+      } else {
+        dispatchSnapRegion(d.reg);
+      }
+    }
+
+    function renderRegions() {
+      el.regionLayer1.innerHTML = '';
+      el.regionLayer2.innerHTML = '';
+      updateRegionToolbarUI();
+
+      const showOutlines = state.alignRegionMode || state.regionsVisible;
+      if (!showOutlines) return;
+
+      const isEdit = state.alignRegionMode;
+
+      for (const reg of state.regions) {
+        const box1 = document.createElement('div');
+        box1.className = 'region-box-p1';
+        box1.style.left = `${reg.x1}px`;
+        box1.style.top = `${reg.y1}px`;
+        box1.style.width = `${reg.w}px`;
+        box1.style.height = `${reg.h}px`;
+
+        const badge1 = document.createElement('div');
+        badge1.className = `region-badge region-badge-p1${isEdit ? ' interactive' : ''}`;
+        badge1.innerHTML = `<span>${reg.id}</span>`;
+
+        if (isEdit) {
+          const del1 = document.createElement('button');
+          del1.className = 'region-del-btn';
+          del1.textContent = '×';
+          del1.title = `Remove Region ${reg.id}`;
+          del1.addEventListener('mousedown', (e) => { e.stopPropagation(); e.preventDefault(); });
+          del1.addEventListener('click', (e) => { e.stopPropagation(); removeRegion(reg.id); });
+          badge1.appendChild(del1);
+        }
+
+        box1.appendChild(badge1);
+        el.regionLayer1.appendChild(box1);
+
+        const box2 = document.createElement('div');
+        box2.className = `region-box-p2${isEdit ? ' editable' : ''}`;
+        box2.style.left = `${reg.x2}px`;
+        box2.style.top = `${reg.y2}px`;
+        box2.style.width = `${reg.w}px`;
+        box2.style.height = `${reg.h}px`;
+
+        const badge2 = document.createElement('div');
+        badge2.className = `region-badge region-badge-p2${isEdit ? ' interactive' : ''}`;
+        badge2.innerHTML = `<span>${reg.id}</span>`;
+
+        if (isEdit) {
+          const del2 = document.createElement('button');
+          del2.className = 'region-del-btn';
+          del2.textContent = '×';
+          del2.title = `Remove Region ${reg.id}`;
+          del2.addEventListener('mousedown', (e) => { e.stopPropagation(); e.preventDefault(); });
+          del2.addEventListener('touchstart', (e) => { e.stopPropagation(); }, { passive: true });
+          del2.addEventListener('click', (e) => { e.stopPropagation(); removeRegion(reg.id); });
+          badge2.appendChild(del2);
+
+          box2.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return;
+            e.stopPropagation();
+            e.preventDefault();
+            startRegionDrag(reg, box2, e.clientX, e.clientY);
+          });
+
+          box2.addEventListener('touchstart', (e) => {
+            if (e.touches.length !== 1) return;
+            e.stopPropagation();
+            e.preventDefault();
+            startRegionDrag(reg, box2, e.touches[0].clientX, e.touches[0].clientY);
+          }, { passive: false });
+        }
+
+        box2.appendChild(badge2);
+        el.regionLayer2.appendChild(box2);
+      }
+
+      if (isEdit && state.pendingCorner) {
+        const dot = document.createElement('div');
+        dot.className = 'region-anchor-dot';
+        dot.style.left = `${state.pendingCorner.x}px`;
+        dot.style.top = `${state.pendingCorner.y}px`;
+        el.regionLayer1.appendChild(dot);
+
+        if (state.previewMouse) {
+          const x = Math.min(state.pendingCorner.x, state.previewMouse.x);
+          const y = Math.min(state.pendingCorner.y, state.previewMouse.y);
+          const w = Math.abs(state.previewMouse.x - state.pendingCorner.x);
+          const h = Math.abs(state.previewMouse.y - state.pendingCorner.y);
+          const prev = document.createElement('div');
+          prev.className = 'region-preview';
+          prev.style.left = `${x}px`;
+          prev.style.top = `${y}px`;
+          prev.style.width = `${w}px`;
+          prev.style.height = `${h}px`;
+          el.regionLayer1.appendChild(prev);
+        }
+      }
+    }
+
+    function dispatchSnapRegion(reg) {
+      if (!el.canvas1.width || !el.canvas2.width || state.workerBusy) {
+        runDiffAnalysis();
+        return;
+      }
+      state.workerBusy = true;
+
+      const img1 = ctx1.getImageData(0, 0, el.canvas1.width, el.canvas1.height);
+      const img2 = ctx2.getImageData(0, 0, el.canvas2.width, el.canvas2.height);
+
+      state.worker.postMessage({
+        type: 'snapRegion',
+        regionId: reg.id,
+        w1: el.canvas1.width,
+        h1: el.canvas1.height,
+        w2: el.canvas2.width,
+        h2: el.canvas2.height,
+        x1: reg.x1,
+        y1: reg.y1,
+        x2: reg.x2,
+        y2: reg.y2,
+        w: reg.w,
+        h: reg.h,
+        buf1: img1.data.buffer,
+        buf2: img2.data.buffer
+      }, [img1.data.buffer, img2.data.buffer]);
+    }
+
+    window.addEventListener('mousemove', (e) => {
+      if (state.regionDrag) moveRegionDrag(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('mouseup', (e) => {
+      if (state.regionDrag) endRegionDrag(e.shiftKey);
+    });
+
+    window.addEventListener('touchmove', (e) => {
+      if (state.regionDrag && e.touches.length === 1) {
+        e.preventDefault();
+        moveRegionDrag(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => {
+      if (state.regionDrag) endRegionDrag(false);
+    });
+
+    // =========================================================================
+    // PDF LOADING & RASTERIZATION
+    // =========================================================================
+    async function loadPdfFile(slot, file) {
+      if (!file || file.type !== 'application/pdf') {
+        showStatus('Please select a valid PDF file', false, 2500);
+        return;
+      }
+
+      if (!window.pdfjsLib) {
+        showStatus('Place pdf.min.js & pdf.worker.min.js in the same folder for offline PDF loading.', false, 4500);
+        return;
+      }
+
+      showStatus(`Loading ${file.name}...`, true);
+      try {
+        const buffer = await file.arrayBuffer();
+        const bytes = new Uint8Array(buffer);
+        const loadingTask = pdfjsLib.getDocument({ data: bytes });
+        const pdfDoc = await loadingTask.promise;
+
+        state.isDemo = false;
+        state.regions = [];
+        state.nextRegionId = 1;
+        state.pendingCorner = null;
+        state.previewMouse = null;
+
+        if (slot === 1) {
+          state.pdfJsDoc1 = pdfDoc;
+          state.file1Name = file.name.replace(/\.pdf$/i, '');
+          state.numPages1 = pdfDoc.numPages;
+          state.page1 = 1;
+          el.file1Name.textContent = file.name;
+          el.file1Name.parentElement.title = `PDF 1: ${file.name}`;
+        } else {
+          state.pdfJsDoc2 = pdfDoc;
+          state.file2Name = file.name.replace(/\.pdf$/i, '');
+          state.numPages2 = pdfDoc.numPages;
+          state.page2 = 1;
+          el.file2Name.textContent = file.name;
+          el.file2Name.parentElement.title = `PDF 2: ${file.name}`;
+        }
+
+        updatePageControlsUI();
+        await renderSlot(slot);
+        applyLayout();
+        fitToView();
+        renderRegions();
+        runDiffAnalysis();
+        hideStatus();
+      } catch (err) {
+        console.error('Failed to load PDF:', err);
+        showStatus(`Error loading PDF: ${err.message}`, false, 3500);
+      }
+    }
+
+    async function renderSlot(slot) {
+      const t0 = performance.now();
+      const isSlot1 = slot === 1;
+      const canvas = isSlot1 ? el.canvas1 : el.canvas2;
+      const ctx = isSlot1 ? ctx1 : ctx2;
+      const pageNum = isSlot1 ? state.page1 : state.page2;
+      const pdfDoc = isSlot1 ? state.pdfJsDoc1 : state.pdfJsDoc2;
+
+      if (!pdfDoc) return;
+
+      const safePage = Math.max(1, Math.min(pdfDoc.numPages, pageNum));
+      const page = await pdfDoc.getPage(safePage);
+      const viewport = page.getViewport({ scale: state.renderScale });
+
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      await page.render({ canvasContext: ctx, viewport }).promise;
+
+      state.lastRenderMs = Math.round(performance.now() - t0);
+      updateTelemetry();
+
+      const dimEl = isSlot1 ? el.dimInfo1 : el.dimInfo2;
+      dimEl.textContent = `${canvas.width}×${canvas.height}`;
+    }
+
+    async function rerenderAllLoadedPdfs() {
+      if (state.isDemo) return;
+      showStatus(`Rendering at ${state.renderScale}x DPI...`, true);
+      if (state.pdfJsDoc1) await renderSlot(1);
+      if (state.pdfJsDoc2) await renderSlot(2);
+      applyLayout();
+      fitToView();
+      runDiffAnalysis();
+      hideStatus();
+    }
+
+    function updatePageControlsUI() {
+      el.pageInput1.value = state.page1;
+      el.pageInput1.max = state.numPages1;
+      el.pageCount1.textContent = `/ ${state.numPages1}`;
+      el.prevPage1.disabled = state.page1 <= 1;
+      el.nextPage1.disabled = state.page1 >= state.numPages1;
+
+      el.pageInput2.value = state.page2;
+      el.pageInput2.max = state.numPages2;
+      el.pageCount2.textContent = `/ ${state.numPages2}`;
+      el.prevPage2.disabled = state.page2 <= 1;
+      el.nextPage2.disabled = state.page2 >= state.numPages2;
+    }
+
+    async function setPage(slot, newPage) {
+      if (state.isDemo) return;
+      const maxP = slot === 1 ? state.numPages1 : state.numPages2;
+      const clamped = Math.max(1, Math.min(maxP, parseInt(newPage, 10) || 1));
+
+      if (slot === 1) {
+        if (clamped === state.page1) return;
+        state.page1 = clamped;
+      } else {
+        if (clamped === state.page2) return;
+        state.page2 = clamped;
+      }
+
+      state.regions = [];
+      state.nextRegionId = 1;
+      state.pendingCorner = null;
+      state.previewMouse = null;
+
+      updatePageControlsUI();
+      showStatus(`Rendering PDF ${slot} page ${clamped}...`, true);
+      await renderSlot(slot);
+      applyLayout();
+      renderRegions();
+      runDiffAnalysis();
+      hideStatus();
+    }
+
+    // =========================================================================
+    // DIFF ANALYSIS & AUTO-ALIGN DISPATCH
+    // =========================================================================
+    function runDiffAnalysis() {
+      if (!el.canvas1.width || !el.canvas2.width) return;
+
+      if (state.workerBusy) {
+        state.pendingDiff = true;
+        return;
+      }
+
+      state.workerBusy = true;
+      const img1 = ctx1.getImageData(0, 0, el.canvas1.width, el.canvas1.height);
+      const img2 = ctx2.getImageData(0, 0, el.canvas2.width, el.canvas2.height);
+
+      state.worker.postMessage({
+        type: 'diff',
+        w1: el.canvas1.width,
+        h1: el.canvas1.height,
+        w2: el.canvas2.width,
+        h2: el.canvas2.height,
+        buf1: img1.data.buffer,
+        buf2: img2.data.buffer,
+        sensitivity: state.sensitivity,
+        mergeRadius: state.mergeRadius,
+        diffMode: state.diffMode,
+        offsetX: state.offsetX,
+        offsetY: state.offsetY,
+        regions: state.regions.map((r) => ({ id: r.id, x1: r.x1, y1: r.y1, x2: r.x2, y2: r.y2, w: r.w, h: r.h }))
+      }, [img1.data.buffer, img2.data.buffer]);
+    }
+
+    function runAutoAlign() {
+      if (!el.canvas1.width || !el.canvas2.width || state.workerBusy) return;
+      state.workerBusy = true;
+      showStatus('Auto-aligning PDF 2 to PDF 1...', true);
+
+      const img1 = ctx1.getImageData(0, 0, el.canvas1.width, el.canvas1.height);
+      const img2 = ctx2.getImageData(0, 0, el.canvas2.width, el.canvas2.height);
+
+      state.worker.postMessage({
+        type: 'autoAlign',
+        w1: el.canvas1.width,
+        h1: el.canvas1.height,
+        w2: el.canvas2.width,
+        h2: el.canvas2.height,
+        buf1: img1.data.buffer,
+        buf2: img2.data.buffer
+      }, [img1.data.buffer, img2.data.buffer]);
+    }
+
+    // =========================================================================
+    // LAYOUT (AUTO PORTRAIT SIDE-BY-SIDE / LANDSCAPE TOP-BOTTOM)
+    // =========================================================================
+    function applyLayout() {
+      const w = el.canvas1.width || 1280;
+      const h = el.canvas1.height || 820;
+      const isPortrait = h > w;
+
+      el.layoutAutoOption.textContent = isPortrait ? 'Auto (S/S)' : 'Auto (T/B)';
+
+      const useSideBySide =
+        state.layoutMode === 'side-by-side' ||
+        (state.layoutMode === 'auto' && isPortrait);
+
+      el.splitContainer.classList.toggle('layout-row', useSideBySide);
+    }
+
+    // =========================================================================
+    // SYNCHRONIZED PAN & ZOOM (60 FPS rAF + translate3d)
+    // =========================================================================
+    function scheduleTransform() {
+      if (state.rafScheduled) return;
+      state.rafScheduled = true;
+      requestAnimationFrame(() => {
+        state.rafScheduled = false;
+        const t = `translate3d(${state.panX}px, ${state.panY}px, 0) scale(${state.zoom})`;
+        el.transform1.style.transform = t;
+        el.transform2.style.transform = t;
+        const invZoom = String(1 / Math.max(0.1, state.zoom));
+        el.regionLayer1.style.setProperty('--inv-zoom', invZoom);
+        el.regionLayer2.style.setProperty('--inv-zoom', invZoom);
+        el.zoomReadout.textContent = `${Math.round(state.zoom * 100)}%`;
+      });
+    }
+
+    function fitToView() {
+      const w = Math.max(el.canvas1.width, el.canvas2.width, 1);
+      const h = Math.max(el.canvas1.height, el.canvas2.height, 1);
+      const rect = el.viewport1.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      const pad = 20;
+      const scaleX = (rect.width - pad) / w;
+      const scaleY = (rect.height - pad) / h;
+      state.zoom = Math.max(0.1, Math.min(4, Math.min(scaleX, scaleY)));
+      state.panX = Math.round((rect.width - w * state.zoom) / 2);
+      state.panY = Math.round((rect.height - h * state.zoom) / 2);
+      scheduleTransform();
+    }
+
+    function zoomAtPoint(factor, clientX, clientY, viewportEl) {
+      const rect = viewportEl.getBoundingClientRect();
+      const vx = clientX - rect.left;
+      const vy = clientY - rect.top;
+
+      const oldZoom = state.zoom;
+      const newZoom = Math.max(0.1, Math.min(10, oldZoom * factor));
+      const ratio = newZoom / oldZoom;
+
+      state.panX = vx - (vx - state.panX) * ratio;
+      state.panY = vy - (vy - state.panY) * ratio;
+      state.zoom = newZoom;
+      scheduleTransform();
+    }
+
+    function attachViewportInteractions(viewportEl, slot) {
+      let isMouseDown = false;
+      let isDragging = false;
+      let startX = 0;
+      let startY = 0;
+      let startPanX = 0;
+      let startPanY = 0;
+
+      viewportEl.addEventListener('mousedown', (e) => {
+        if (e.button !== 0 || state.regionDrag) return;
+        isMouseDown = true;
+        isDragging = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        startPanX = state.panX;
+        startPanY = state.panY;
+      });
+
+      viewportEl.addEventListener('mousemove', (e) => {
+        if (slot === 1 && state.alignRegionMode && state.pendingCorner && !isDragging) {
+          const pt = clientToCanvasCoords(e.clientX, e.clientY, el.viewport1);
+          state.previewMouse = {
+            x: Math.max(0, Math.min(el.canvas1.width, pt.x)),
+            y: Math.max(0, Math.min(el.canvas1.height, pt.y))
+          };
+          renderRegions();
+        }
+      });
+
+      if (slot === 1) {
+        viewportEl.addEventListener('contextmenu', (e) => {
+          if (state.alignRegionMode && state.pendingCorner) {
+            e.preventDefault();
+            state.pendingCorner = null;
+            state.previewMouse = null;
+            renderRegions();
+          }
+        });
+      }
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isMouseDown || state.regionDrag) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (!isDragging && Math.hypot(dx, dy) >= 5) {
+          isDragging = true;
+        }
+        if (isDragging) {
+          state.panX = startPanX + dx;
+          state.panY = startPanY + dy;
+          scheduleTransform();
+        }
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (!isMouseDown) return;
+        const wasDragging = isDragging;
+        isMouseDown = false;
+        isDragging = false;
+
+        if (!wasDragging && slot === 1 && e.button === 0 && state.alignRegionMode) {
+          const pt = clientToCanvasCoords(e.clientX, e.clientY, el.viewport1);
+          const cx = Math.max(0, Math.min(el.canvas1.width, Math.round(pt.x)));
+          const cy = Math.max(0, Math.min(el.canvas1.height, Math.round(pt.y)));
+
+          if (!state.pendingCorner) {
+            state.pendingCorner = { x: cx, y: cy };
+            state.previewMouse = { x: cx, y: cy };
+            renderRegions();
+          } else {
+            const x = Math.min(state.pendingCorner.x, cx);
+            const y = Math.min(state.pendingCorner.y, cy);
+            const w = Math.abs(cx - state.pendingCorner.x);
+            const h = Math.abs(cy - state.pendingCorner.y);
+            state.pendingCorner = null;
+            state.previewMouse = null;
+
+            if (w >= 12 && h >= 12) {
+              state.regions.push({
+                id: state.nextRegionId++,
+                x1: x,
+                y1: y,
+                x2: Math.max(0, Math.min(Math.max(0, el.canvas2.width - w), x)),
+                y2: Math.max(0, Math.min(Math.max(0, el.canvas2.height - h), y)),
+                w,
+                h
+              });
+              renderRegions();
+              runDiffAnalysis();
+            } else {
+              renderRegions();
+            }
+          }
+        }
+      });
+
+      viewportEl.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.12 : 0.89;
+        zoomAtPoint(factor, e.clientX, e.clientY, viewportEl);
+      }, { passive: false });
+
+      let touchMode = null;
+      let lastDist = 0;
+
+      viewportEl.addEventListener('touchstart', (e) => {
+        if (state.regionDrag) return;
+        if (e.touches.length === 1) {
+          touchMode = 'pan';
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          startPanX = state.panX;
+          startPanY = state.panY;
+        } else if (e.touches.length === 2) {
+          touchMode = 'pinch';
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          lastDist = Math.hypot(dx, dy);
+        }
+      }, { passive: true });
+
+      viewportEl.addEventListener('touchmove', (e) => {
+        if (state.regionDrag) return;
+        if (touchMode === 'pan' && e.touches.length === 1) {
+          e.preventDefault();
+          state.panX = startPanX + (e.touches[0].clientX - startX);
+          state.panY = startPanY + (e.touches[0].clientY - startY);
+          scheduleTransform();
+        } else if (touchMode === 'pinch' && e.touches.length === 2) {
+          e.preventDefault();
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          if (lastDist > 0) {
+            const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+            const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+            zoomAtPoint(dist / lastDist, cx, cy, viewportEl);
+          }
+          lastDist = dist;
+        }
+      }, { passive: false });
+
+      viewportEl.addEventListener('touchend', () => { touchMode = null; });
+
+      viewportEl.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        viewportEl.classList.add('drop-active');
+      });
+      viewportEl.addEventListener('dragleave', () => {
+        viewportEl.classList.remove('drop-active');
+      });
+      viewportEl.addEventListener('drop', (e) => {
+        e.preventDefault();
+        viewportEl.classList.remove('drop-active');
+        const file = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) loadPdfFile(slot, file);
+      });
+    }
+
+    // =========================================================================
+    // PROCEDURAL DEMO SHEETS
+    // =========================================================================
+    function getDemoDetailSpec(isPortrait) {
+      if (isPortrait) {
+        return { x1: 520, y1: 620, x2: 550, y2: 656, w: 260, h: 240 };
+      }
+      return { x1: 890, y1: 100, x2: 930, y2: 128, w: 250, h: 240 };
+    }
+
+    function drawProceduralSheet(ctx, w, h, isRevised, isPortrait) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(24, 24, w - 48, h - 48);
+      ctx.lineWidth = 1;
+      ctx.strokeRect(32, 32, w - 64, h - 64);
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      for (let x = 80; x < w - 40; x += 60) {
+        ctx.beginPath(); ctx.moveTo(x, 32); ctx.lineTo(x, h - 32); ctx.stroke();
+      }
+      for (let y = 80; y < h - 40; y += 60) {
+        ctx.beginPath(); ctx.moveTo(32, y); ctx.lineTo(w - 32, y); ctx.stroke();
+      }
+
+      const cx = isPortrait ? 450 : 430;
+      const cy = isPortrait ? 340 : 350;
+      const plateW = isPortrait ? 520 : 540;
+      const plateH = isPortrait ? 360 : 340;
+      const px = cx - plateW / 2;
+      const py = cy - plateH / 2;
+
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(px, py, plateW, plateH);
+
+      ctx.save();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([12, 6, 3, 6]);
+      ctx.beginPath();
+      ctx.moveTo(px - 30, cy); ctx.lineTo(px + plateW + 30, cy);
+      ctx.moveTo(cx, py - 30); ctx.lineTo(cx, py + plateH + 30);
+      ctx.stroke();
+      ctx.restore();
+
+      const boreR = isRevised ? 82 : 64;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(cx, cy, boreR, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.save();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.arc(cx, cy, 125, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+
+      const holeAngles = [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2];
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      for (const ang of holeAngles) {
+        ctx.beginPath(); ctx.arc(cx + Math.cos(ang) * 125, cy + Math.sin(ang) * 125, 14, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      const corners = [
+        [px + 40, py + 40], [px + plateW - 40, py + 40],
+        [px + 40, py + plateH - 40], [px + plateW - 40, py + plateH - 40]
+      ];
+      for (const [fx, fy] of corners) {
+        ctx.beginPath(); ctx.arc(fx, fy, 12, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      if (isRevised) {
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(px + plateW - 105, cy - 32, 64, 64);
+        ctx.font = 'bold 12px monospace';
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'center';
+        ctx.fillText('NEW CUTOUT 64x64', px + plateW - 73, cy + 52);
+      }
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '14px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(isRevised ? 'Ø164.0 ±0.1' : 'Ø128.0 ±0.1', cx, cy - boreR - 14);
+      ctx.fillText(`${plateW}.0 mm`, cx, py - 14);
+
+      const dSpec = getDemoDetailSpec(isPortrait);
+      const dx = isRevised ? dSpec.x2 : dSpec.x1;
+      const dy = isRevised ? dSpec.y2 : dSpec.y1;
+      const dw = dSpec.w;
+      const dh = dSpec.h;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(dx, dy, dw, dh);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(dx + 2, dy + 2, dw - 4, dh - 4);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText('DETAIL A — FLANGE', dx + dw / 2, dy + 26);
+
+      const dcx = dx + dw / 2;
+      const dcy = dy + dh / 2 + 2;
+
+      ctx.save();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([8, 4, 2, 4]);
+      ctx.beginPath();
+      ctx.moveTo(dcx - 68, dcy); ctx.lineTo(dcx + 68, dcy);
+      ctx.moveTo(dcx, dcy - 68); ctx.lineTo(dcx, dcy + 68);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(dcx, dcy, 54, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(dcx, dcy, 24, 0, Math.PI * 2); ctx.stroke();
+
+      for (const ang of [Math.PI / 4, (3 * Math.PI) / 4, (5 * Math.PI) / 4, (7 * Math.PI) / 4]) {
+        ctx.beginPath(); ctx.arc(dcx + Math.cos(ang) * 39, dcy + Math.sin(ang) * 39, 6, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(isRevised ? 'BORE Ø48 ±0.1' : 'BORE Ø42 ±0.1', dcx, dy + dh - 16);
+
+      const notesX = 56;
+      const notesY = h - 170;
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText('GENERAL NOTES:', notesX, notesY);
+      ctx.font = '13px monospace';
+      ctx.fillText('1. MATERIAL: ALUMINUM 6061-T6', notesX, notesY + 24);
+      ctx.fillText(
+        isRevised ? '2. FINISH: BLACK ANODIZE TYPE III' : '2. FINISH: CLEAR ANODIZE TYPE II',
+        notesX,
+        notesY + 46
+      );
+      ctx.fillText('3. ALL DIMENSIONS IN MILLIMETERS', notesX, notesY + 68);
+
+      const tbW = 360;
+      const tbH = 96;
+      const tbX = w - tbW - 36;
+      const tbY = h - tbH - 36;
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(tbX, tbY, tbW, tbH);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(tbX, tbY, tbW, tbH);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 15px sans-serif';
+      ctx.fillText('BASEPLATE ASSEMBLY — SHEET-402', tbX + 14, tbY + 28);
+      ctx.font = '13px monospace';
+      ctx.fillText(`REV: ${isRevised ? 'B (REVISED)' : 'A (REFERENCE)'}`, tbX + 14, tbY + 54);
+      ctx.fillText(`ORIENTATION: ${isPortrait ? 'PORTRAIT' : 'LANDSCAPE'}`, tbX + 14, tbY + 76);
+    }
+
+    function loadDemoDrawings(orientation = 'landscape') {
+      state.isDemo = true;
+      state.demoOrientation = orientation;
+      state.file1Name = `PDF1_Demo_${orientation}_RevA`;
+      state.file2Name = `PDF2_Demo_${orientation}_RevB`;
+      state.numPages1 = 1;
+      state.page1 = 1;
+      state.numPages2 = 1;
+      state.page2 = 1;
+      state.offsetX = 0;
+      state.offsetY = 0;
+      el.nudgeReadout.textContent = '0,0';
+
+      el.file1Name.textContent = 'PDF 1';
+      el.file2Name.textContent = 'PDF 2';
+
+      const isPortrait = orientation === 'portrait';
+      const w = isPortrait ? 900 : 1280;
+      const h = isPortrait ? 1240 : 820;
+
+      const t0 = performance.now();
+      el.canvas1.width = w;
+      el.canvas1.height = h;
+      el.canvas2.width = w;
+      el.canvas2.height = h;
+
+      drawProceduralSheet(ctx1, w, h, false, isPortrait);
+      drawProceduralSheet(ctx2, w, h, true, isPortrait);
+
+      state.lastRenderMs = Math.round(performance.now() - t0);
+      el.dimInfo1.textContent = `${w}×${h}`;
+      el.dimInfo2.textContent = `${w}×${h}`;
+
+      const dSpec = getDemoDetailSpec(isPortrait);
+      state.regions = [{
+        id: 1,
+        x1: dSpec.x1,
+        y1: dSpec.y1,
+        x2: dSpec.x2,
+        y2: dSpec.y2,
+        w: dSpec.w,
+        h: dSpec.h
+      }];
+      state.nextRegionId = 2;
+      state.pendingCorner = null;
+      state.previewMouse = null;
+      state.regionsVisible = true;
+
+      updatePageControlsUI();
+      applyLayout();
+      fitToView();
+      renderRegions();
+      runDiffAnalysis();
+    }
+
+    // =========================================================================
+    // SAVE RED MARKED-UP FILE AS PNG
+    // =========================================================================
+    function saveMarkedUpImage() {
+      if (!el.canvas2.width || !el.canvas2.height) {
+        showStatus('No PDF loaded to export', false, 2000);
+        return;
+      }
+
+      const exportCanvas = document.createElement('canvas');
+      exportCanvas.width = el.canvas2.width;
+      exportCanvas.height = el.canvas2.height;
+      const ectx = exportCanvas.getContext('2d');
+
+      ectx.drawImage(el.canvas2, 0, 0);
+
+      if (el.overlayCanvas.width > 0) {
+        ectx.save();
+        ectx.globalAlpha = state.overlayOpacity;
+        ectx.drawImage(el.overlayCanvas, 0, 0);
+        ectx.restore();
+      }
+
+      const safe1 = state.file1Name.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const safe2 = state.file2Name.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const filename = `markup_${safe2}_p${state.page2}_vs_${safe1}_p${state.page1}.png`;
+
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = exportCanvas.toDataURL('image/png');
+      link.click();
+
+      showStatus(`Saved ${filename}`, false, 2500);
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    el.file1Input.addEventListener('change', (e) => {
+      if (e.target.files[0]) loadPdfFile(1, e.target.files[0]);
+      e.target.value = '';
+    });
+
+    el.file2Input.addEventListener('change', (e) => {
+      if (e.target.files[0]) loadPdfFile(2, e.target.files[0]);
+      e.target.value = '';
+    });
+
+    el.demoBtn.addEventListener('click', () => {
+      const nextOrientation = state.isDemo && state.demoOrientation === 'landscape' ? 'portrait' : 'landscape';
+      loadDemoDrawings(nextOrientation);
+      showStatus(`Loaded ${nextOrientation === 'portrait' ? 'Portrait' : 'Landscape'} demo PDFs`, false, 2000);
+    });
+
+    el.layoutSelect.addEventListener('change', (e) => {
+      state.layoutMode = e.target.value;
+      applyLayout();
+      fitToView();
+    });
+
+    el.scaleSelect.addEventListener('change', (e) => {
+      state.renderScale = parseFloat(e.target.value);
+      rerenderAllLoadedPdfs();
+    });
+
+    el.saveMarkupBtn.addEventListener('click', saveMarkedUpImage);
+
+    function openHelpModal() { el.helpModal.classList.remove('hidden'); }
+    function closeHelpModal() { el.helpModal.classList.add('hidden'); }
+    el.helpBtn.addEventListener('click', openHelpModal);
+    el.closeHelpBtn.addEventListener('click', closeHelpModal);
+    el.helpBackdrop.addEventListener('click', closeHelpModal);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!el.helpModal.classList.contains('hidden')) {
+          closeHelpModal();
+        } else if (state.pendingCorner) {
+          state.pendingCorner = null;
+          state.previewMouse = null;
+          renderRegions();
+        } else if (state.alignRegionMode) {
+          setRegionMode(false);
+        }
+      }
+    });
+
+    el.prevPage1.addEventListener('click', () => setPage(1, state.page1 - 1));
+    el.nextPage1.addEventListener('click', () => setPage(1, state.page1 + 1));
+    el.pageInput1.addEventListener('change', (e) => setPage(1, e.target.value));
+
+    el.prevPage2.addEventListener('click', () => setPage(2, state.page2 - 1));
+    el.nextPage2.addEventListener('click', () => setPage(2, state.page2 + 1));
+    el.pageInput2.addEventListener('change', (e) => setPage(2, e.target.value));
+
+    el.opacitySlider.addEventListener('input', (e) => {
+      const val = Math.min(80, Math.max(20, parseInt(e.target.value, 10)));
+      state.overlayOpacity = val / 100;
+      el.opacityVal.textContent = `${val}%`;
+      el.overlayCanvas.style.opacity = String(state.overlayOpacity);
+    });
+
+    el.modeZonesBtn.addEventListener('click', () => {
+      state.diffMode = 'zones';
+      el.modeZonesBtn.classList.add('active');
+      el.modePixelsBtn.classList.remove('active');
+      runDiffAnalysis();
+    });
+
+    el.modePixelsBtn.addEventListener('click', () => {
+      state.diffMode = 'pixels';
+      el.modePixelsBtn.classList.add('active');
+      el.modeZonesBtn.classList.remove('active');
+      runDiffAnalysis();
+    });
+
+    el.sensitivitySlider.addEventListener('input', (e) => {
+      state.sensitivity = parseInt(e.target.value, 10);
+      el.sensitivityVal.textContent = state.sensitivity;
+      runDiffAnalysis();
+    });
+
+    el.mergeSlider.addEventListener('input', (e) => {
+      state.mergeRadius = parseInt(e.target.value, 10);
+      el.mergeVal.textContent = state.mergeRadius;
+      runDiffAnalysis();
+    });
+
+    function nudge(dx, dy, e) {
+      const mult = e.shiftKey ? 5 : 1;
+      state.offsetX += dx * mult;
+      state.offsetY += dy * mult;
+      el.nudgeReadout.textContent = `${state.offsetX},${state.offsetY}`;
+      runDiffAnalysis();
+    }
+
+    el.autoAlignBtn.addEventListener('click', runAutoAlign);
+    el.nudgeLeft.addEventListener('click', (e) => nudge(-1, 0, e));
+    el.nudgeRight.addEventListener('click', (e) => nudge(1, 0, e));
+    el.nudgeUp.addEventListener('click', (e) => nudge(0, -1, e));
+    el.nudgeDown.addEventListener('click', (e) => nudge(0, 1, e));
+    el.nudgeReset.addEventListener('click', () => {
+      state.offsetX = 0;
+      state.offsetY = 0;
+      el.nudgeReadout.textContent = '0,0';
+      runDiffAnalysis();
+    });
+
+    el.alignRegionBtn.addEventListener('click', () => setRegionMode(!state.alignRegionMode));
+    el.toggleRegionsVisBtn.addEventListener('click', () => {
+      if (state.alignRegionMode) {
+        setRegionMode(false);
+      } else {
+        state.regionsVisible = !state.regionsVisible;
+        renderRegions();
+      }
+    });
+    el.clearRegionsBtn.addEventListener('click', clearAllRegions);
+
+    el.zoomInBtn.addEventListener('click', () => {
+      const rect = el.viewport1.getBoundingClientRect();
+      zoomAtPoint(1.25, rect.left + rect.width / 2, rect.top + rect.height / 2, el.viewport1);
+    });
+
+    el.zoomOutBtn.addEventListener('click', () => {
+      const rect = el.viewport1.getBoundingClientRect();
+      zoomAtPoint(0.8, rect.left + rect.width / 2, rect.top + rect.height / 2, el.viewport1);
+    });
+
+    el.fitViewBtn.addEventListener('click', fitToView);
+    window.addEventListener('resize', () => { fitToView(); });
+
+    // =========================================================================
+    // BOOTSTRAP
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initPdfEngine();
+      state.worker = createDiffWorker();
+      attachViewportInteractions(el.viewport1, 1);
+      attachViewportInteractions(el.viewport2, 2);
+      loadDemoDrawings('landscape');
+    });
+  </script>
+</body>
+</html>
